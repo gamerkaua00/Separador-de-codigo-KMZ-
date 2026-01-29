@@ -2,42 +2,40 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <title>KMZ Universal Splitter - Heuristic AI</title>
+    <title>KMZ Ultimate Splitter</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
     <style>
-        :root { --primary: #f59e0b; --bg: #0f172a; --surface: #1e293b; --text: #f1f5f9; }
-        body { background-color: var(--bg); color: var(--text); font-family: 'Segoe UI', monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
-        .card { background: var(--surface); padding: 2rem; border-radius: 16px; border: 1px solid #334155; width: 650px; text-align: center; box-shadow: 0 0 40px rgba(245, 158, 11, 0.15); }
-        .drop-zone { border: 2px dashed #475569; padding: 40px; border-radius: 12px; cursor: pointer; margin: 20px 0; transition: 0.3s; position: relative; overflow: hidden; }
-        .drop-zone:hover { border-color: var(--primary); background: rgba(245, 158, 11, 0.1); }
-        button { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; border: none; padding: 16px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; font-size: 1.1rem; text-transform: uppercase; letter-spacing: 1px; }
+        :root { --primary: #06b6d4; --bg: #0f172a; --surface: #1e293b; --text: #f8fafc; }
+        body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
+        .card { background: var(--surface); padding: 2rem; border-radius: 16px; border: 1px solid #334155; width: 90%; max-width: 700px; text-align: center; box-shadow: 0 0 40px rgba(6, 182, 212, 0.1); }
+        .drop-zone { border: 2px dashed #475569; padding: 40px; border-radius: 12px; cursor: pointer; margin: 20px 0; transition: 0.3s; position: relative; }
+        .drop-zone:hover { border-color: var(--primary); background: rgba(6, 182, 212, 0.05); }
+        button { background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%); color: white; border: none; padding: 18px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; font-size: 1.1rem; text-transform: uppercase; letter-spacing: 1px; margin-top: 10px; }
         button:disabled { background: #475569; opacity: 0.5; cursor: not-allowed; }
         #log { text-align: left; margin-top: 20px; font-size: 0.85rem; height: 250px; overflow-y: auto; background: #020617; padding: 15px; border-radius: 8px; border: 1px solid #334155; font-family: 'Courier New', monospace; white-space: pre-wrap; }
-        .tag-ui { color: #60a5fa; } /* Azul */
-        .tag-logic { color: #4ade80; } /* Verde */
-        .tag-draw { color: #f472b6; } /* Rosa */
-        .tag-api { color: #fbbf24; } /* Amarelo */
-        .tag-comment { color: #94a3b8; font-style: italic; }
+        .tag-file { color: #22d3ee; font-weight: bold; }
+        .tag-warn { color: #facc15; }
+        .tag-info { color: #94a3b8; }
     </style>
 </head>
 <body>
     <div class="card">
-        <h1 style="color:var(--primary)">KMZ Universal Splitter</h1>
-        <p>Análise Heurística de Código (Funciona com qualquer App)</p>
+        <h1 style="color:var(--primary)">KMZ Ultimate Splitter</h1>
+        <p>A ferramenta definitiva para organizar qualquer código HTML.</p>
         
         <div class="drop-zone" onclick="document.getElementById('fileInput').click()">
-            <span id="file-label">Carregar Arquivo HTML (Qualquer Projeto)</span>
+            <span id="file-label">Clique ou Arraste seu HTML aqui</span>
             <input type="file" id="fileInput" accept=".html" style="display: none" onchange="handleFile(this)">
         </div>
 
-        <button id="btn-process" onclick="processFile()" disabled>ANALISAR E SEPARAR 🧬</button>
-        <div id="log">Aguardando código...</div>
+        <button id="btn-process" onclick="processFile()" disabled>ORGANIZAR PROJETO 🚀</button>
+        <div id="log">Aguardando arquivo...</div>
     </div>
 
     <script>
         let fileContent = null;
-        let fileName = "project";
+        let fileName = "projeto";
         const logDiv = document.getElementById('log');
 
         function log(msg, className='') { 
@@ -53,7 +51,7 @@
             reader.onload = function(e) {
                 fileContent = e.target.result;
                 document.getElementById('btn-process').disabled = false;
-                log(`> Arquivo carregado: ${file.name} (${(file.size/1024).toFixed(1)} KB)`);
+                log(`> Arquivo carregado: ${file.name}`);
             };
             reader.readAsText(file);
         }
@@ -65,179 +63,155 @@
             const doc = parser.parseFromString(fileContent, "text/html");
 
             // 1. EXTRAIR CSS
-            let css = "/* Styles extracted by KMZ Universal */\n\n";
-            doc.querySelectorAll('style').forEach(s => { css += s.innerHTML + "\n"; s.remove(); });
-            zip.folder("css").file("style.css", css);
-            log("> CSS extraído para css/style.css");
+            let css = "/* KMZ Styles */\n\n";
+            const styles = doc.querySelectorAll('style');
+            if(styles.length > 0) {
+                styles.forEach(s => { css += s.innerHTML + "\n"; s.remove(); });
+                zip.folder("css").file("style.css", css);
+                log("> CSS extraído para css/style.css", "tag-info");
+            }
 
-            // 2. EXTRAIR JS BRUTO
+            // 2. EXTRAIR JS
             let rawJs = "";
             doc.querySelectorAll('script').forEach(s => {
-                if(!s.src && !s.innerHTML.includes('jszip')) { // Ignora libs
+                if(!s.src && !s.innerHTML.includes('jszip')) {
                     rawJs += s.innerHTML + "\n";
                     s.remove();
                 }
             });
 
-            if(!rawJs.trim()) { log("> AVISO: Nenhum JS interno encontrado.", "tag-comment"); return; }
+            if(!rawJs.trim()) { log("> ERRO: Nenhum JS encontrado.", "tag-warn"); return; }
 
-            // 3. ANÁLISE HEURÍSTICA (O CÉREBRO)
-            // Vamos quebrar o JS em blocos (Funções e Variáveis) e classificar cada um.
+            // 3. ESTRATÉGIA A: SEPARAÇÃO POR COMENTÁRIOS (PRIORIDADE)
+            // Regex flexível: Procura // seguido de traços/iguais, texto, e traços/iguais
+            // Ex: // --- GLOBAL --- ou // === UI ===
+            const headerRegex = /\/\/\s*[-=]+\s*(.+?)\s*[-=]+/g;
+            let match;
+            let indices = [];
             
-            // Regex poderoso para capturar funções completas (com chaves balanceadas é difícil, mas vamos usar aproximação por blocos)
-            // Estratégia: Dividir por "function" e tentar classificar o corpo.
-            
-            // Containers para os novos arquivos
-            let modules = {
-                "ui.js": { content: "", desc: "Interface e DOM", count: 0 },
-                "graphics.js": { content: "", desc: "Canvas e Desenho", count: 0 },
-                "logic.js": { content: "", desc: "Cálculos e Utils", count: 0 },
-                "network.js": { content: "", desc: "API e Fetch", count: 0 },
-                "main.js": { content: "", desc: "Inicialização e Globais", count: 0 }
-            };
-
-            // Separar código em blocos baseados em comentários separadores SE existirem (Prioridade 1)
-            // Procura padrões genéricos: // --- NOME --- ou /* NOME */
-            const separatorRegex = /(\/\/ --- .+? ---)|(\/\* --- .+? --- \*\/)/g;
-            const dynamicParts = rawJs.split(separatorRegex);
-            
-            let useDynamicSplit = false;
-            // Se o arquivo foi bem dividido por comentários, o split vai gerar vários pedaços
-            if(dynamicParts.length > 3) {
-                log("> Detectada estrutura de comentários! Usando nomes dinâmicos...", "tag-comment");
-                
-                let currentFileName = "header.js";
-                dynamicParts.forEach(part => {
-                    if(!part) return;
-                    
-                    // Se o pedaço for um separador, define o nome do próximo arquivo
-                    if(part.match(separatorRegex)) {
-                        // Limpa o nome: "// --- MEU MODULO ---" vira "meu_modulo.js"
-                        let cleanName = part.replace(/[\/\-\*\s]/g, '_').replace(/_+/g, '_').toLowerCase();
-                        if(cleanName.startsWith('_')) cleanName = cleanName.substring(1);
-                        if(cleanName.endsWith('_')) cleanName = cleanName.slice(0, -1);
-                        currentFileName = cleanName + ".js";
-                        log(`  > Nova seção detectada: ${currentFileName}`, "tag-comment");
-                    } else {
-                        // Se for código, adiciona ao arquivo atual
-                        if(part.trim().length > 0) {
-                            zip.folder("js").file(currentFileName, part);
-                            
-                            // Adiciona script ao HTML se ainda não adicionou
-                            const scriptTag = doc.createElement('script');
-                            scriptTag.src = `js/${currentFileName}`;
-                            doc.body.appendChild(scriptTag);
-                        }
-                    }
-                });
-                useDynamicSplit = true;
-            } 
-            
-            // SE NÃO TIVER COMENTÁRIOS: USA HEURÍSTICA DE CONTEÚDO (Prioridade 2)
-            if(!useDynamicSplit) {
-                log("> Sem comentários estruturais. Iniciando Análise Comportamental...", "tag-api");
-                
-                // Quebra o código linha a linha para processar (simplificado)
-                // Num cenário ideal usaríamos um AST Parser, mas aqui vamos por blocos de função
-                
-                // Vamos tentar extrair funções inteiras
-                const functionRegex = /function\s+([a-zA-Z0-9_]+)\s*\([^)]*\)\s*\{/g;
-                let match;
-                let lastIndex = 0;
-                
-                // Pega o código global (antes da primeira função)
-                match = functionRegex.exec(rawJs);
-                if(match && match.index > 0) {
-                    modules["main.js"].content += rawJs.substring(0, match.index);
-                }
-                
-                // Reinicia regex
-                functionRegex.lastIndex = 0;
-                
-                // Simulação de parser de chaves {} para pegar o corpo inteiro da função
-                while ((match = functionRegex.exec(rawJs)) !== null) {
-                    const funcName = match[1];
-                    const startIndex = match.index;
-                    let openBraces = 1;
-                    let endIndex = startIndex + match[0].length;
-                    
-                    // Avança char por char para achar o fechamento da função
-                    for(let i = endIndex; i < rawJs.length; i++) {
-                        if(rawJs[i] === '{') openBraces++;
-                        if(rawJs[i] === '}') openBraces--;
-                        if(openBraces === 0) {
-                            endIndex = i + 1;
-                            break;
-                        }
-                    }
-                    
-                    const funcBody = rawJs.substring(startIndex, endIndex);
-                    const funcContent = funcBody.substring(funcBody.indexOf('{')); // Só o miolo para análise
-                    
-                    // --- O CÉREBRO DA CLASSIFICAÇÃO ---
-                    let category = "logic.js"; // Padrão
-                    
-                    // Regras Heurísticas
-                    if(funcContent.match(/canvas|getContext|stroke|fill|rect|arc|draw/i)) {
-                        category = "graphics.js";
-                    } else if(funcContent.match(/document\.|window\.|innerHTML|getElementById|querySelector|alert|prompt|confirm|input|click/i)) {
-                        category = "ui.js";
-                    } else if(funcContent.match(/fetch|http|json|api|url/i)) {
-                        category = "network.js";
-                    }
-                    
-                    // Exceção: Funções "Main" ou "Init" geralmente vão pro main
-                    if(funcName.match(/init|main|start|setup|load/i)) {
-                        category = "main.js";
-                    }
-
-                    // Salva
-                    modules[category].content += "\n\n" + funcBody;
-                    modules[category].count++;
-                    log(`  > Função '${funcName}' classificada como: ${modules[category].desc}`, getClassColor(category));
-                    
-                    lastIndex = endIndex;
-                    // Atualiza o regex para continuar da onde parou
-                    functionRegex.lastIndex = endIndex;
-                }
-                
-                // Pega o resto do arquivo (se houver código no final)
-                if(lastIndex < rawJs.length) {
-                    modules["main.js"].content += rawJs.substring(lastIndex);
-                }
-
-                // Salvar arquivos e injetar no HTML
-                const orderedModules = ["logic.js", "network.js", "graphics.js", "ui.js", "main.js"];
-                orderedModules.forEach(modName => {
-                    if(modules[modName].content.trim().length > 0) {
-                        zip.folder("js").file(modName, modules[modName].content);
-                        const s = doc.createElement('script');
-                        s.src = `js/${modName}`;
-                        doc.body.appendChild(s);
-                    }
+            // Encontrar todos os marcadores
+            while ((match = headerRegex.exec(rawJs)) !== null) {
+                indices.push({ 
+                    index: match.index, 
+                    rawName: match[1] 
                 });
             }
 
-            // 4. FINALIZAR HTML
+            let filesMap = {};
+            let scriptOrder = [];
+
+            if (indices.length > 1) {
+                log(`> Estratégia A: ${indices.length} seções detectadas por comentários.`, "tag-info");
+                
+                // Adiciona o fim do arquivo
+                indices.push({ index: rawJs.length, rawName: "END" });
+
+                // Processar o primeiro bloco (antes do primeiro comentário)
+                if (indices[0].index > 0) {
+                    filesMap["common.js"] = rawJs.substring(0, indices[0].index);
+                    scriptOrder.push("common.js");
+                }
+
+                for (let i = 0; i < indices.length - 1; i++) {
+                    const start = indices[i];
+                    const end = indices[i+1];
+                    const content = rawJs.substring(start.index, end.index);
+                    
+                    // Normalizar nome do arquivo (remove acentos e caracteres estranhos)
+                    let cleanName = start.rawName
+                        .normalize("NFD").replace(/[\u0300-\u036f]/g, "") // Remove acentos
+                        .replace(/[^a-zA-Z0-9]/g, "_") // Troca símbolos por _
+                        .replace(/_+/g, "_") // Remove _ duplicados
+                        .toLowerCase();
+                    
+                    if(cleanName.endsWith("_")) cleanName = cleanName.slice(0, -1);
+                    if(cleanName.startsWith("_")) cleanName = cleanName.substring(1);
+                    
+                    // Casos especiais para nomes curtos
+                    if(cleanName.length < 2) cleanName = `section_${i}`;
+                    
+                    const fName = cleanName + ".js";
+                    filesMap[fName] = content;
+                    scriptOrder.push(fName);
+                    log(`  Bloco detectado: [${start.rawName}] -> js/${fName}`, "tag-file");
+                }
+
+            } else {
+                // 4. ESTRATÉGIA B: HEURÍSTICA DE FUNÇÕES (FALLBACK INTELIGENTE)
+                log("> Estratégia B: Sem comentários. Analisando comportamento das funções...", "tag-warn");
+                
+                // Inicializa Buckets
+                filesMap = {
+                    "interface.js": "",
+                    "graficos.js": "",
+                    "logica.js": "",
+                    "main.js": ""
+                };
+                
+                // Regex para capturar funções simples
+                const funcRegex = /function\s+([a-zA-Z0-9_]+)\s*\([^)]*\)\s*\{/g;
+                let lastIndex = 0;
+                let funcMatch;
+                
+                // Pega código inicial (variáveis globais)
+                funcMatch = funcRegex.exec(rawJs);
+                if(funcMatch && funcMatch.index > 0) {
+                    filesMap["main.js"] += rawJs.substring(0, funcMatch.index);
+                }
+                funcRegex.lastIndex = 0; // Reset
+
+                // Varre funções
+                while ((funcMatch = funcRegex.exec(rawJs)) !== null) {
+                    // Simples estimativa de onde a função termina (busca próxima function ou fim)
+                    const startIdx = funcMatch.index;
+                    let endIdx = rawJs.indexOf("function ", startIdx + 10);
+                    if (endIdx === -1) endIdx = rawJs.length;
+
+                    const funcBody = rawJs.substring(startIdx, endIdx);
+                    const funcName = funcMatch[1];
+                    
+                    // Classificação
+                    let target = "logica.js";
+                    if (funcBody.match(/canvas|ctx\.|stroke|fill|rect|arc/i)) target = "graficos.js";
+                    else if (funcBody.match(/document\.|window\.|innerHTML|alert|input|click/i)) target = "interface.js";
+                    else if (funcName.match(/init|start|load|main|setup/i)) target = "main.js";
+
+                    filesMap[target] += funcBody + "\n";
+                    lastIndex = endIdx;
+                    
+                    // Avança o regex manualmente para não repetir
+                    funcRegex.lastIndex = endIdx; 
+                }
+                
+                scriptOrder = ["logica.js", "graficos.js", "interface.js", "main.js"];
+            }
+
+            // 5. GERAR ZIP E HTML
+            const jsFolder = zip.folder("js");
+            
+            // Adiciona CSS Link no HTML
             const link = doc.createElement('link');
             link.rel = 'stylesheet'; link.href = 'css/style.css';
             doc.head.appendChild(link);
-            
+
+            // Salva Scripts e Adiciona Tags
+            scriptOrder.forEach(fname => {
+                if (filesMap[fname] && filesMap[fname].trim().length > 0) {
+                    jsFolder.file(fname, filesMap[fname]);
+                    const s = doc.createElement('script');
+                    s.src = `js/${fname}`;
+                    doc.body.appendChild(s);
+                }
+            });
+
             let cleanHtml = "<!DOCTYPE html>\n" + doc.documentElement.outerHTML;
             zip.file("index.html", cleanHtml);
 
-            // 5. DOWNLOAD
+            // Download
             zip.generateAsync({type:"blob"}).then(content => {
-                saveAs(content, fileName + "_Universal_KMZ.zip");
-                log("\n> 📦 ZIP GERADO COM SUCESSO!", "tag-api");
+                saveAs(content, fileName + "_Ultimate_KMZ.zip");
+                log("\n> ✅ SUCESSO! ZIP Gerado.", "tag-file");
             });
-        }
-
-        function getClassColor(cat) {
-            if(cat === 'ui.js') return 'tag-ui';
-            if(cat === 'graphics.js') return 'tag-draw';
-            if(cat === 'network.js') return 'tag-api';
-            return 'tag-logic';
         }
     </script>
 </body>
