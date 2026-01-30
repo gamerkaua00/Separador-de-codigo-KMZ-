@@ -2,76 +2,180 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <title>KMZ Ultimate Splitter</title>
+    <title>KMZ DevStudio v1.0</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <script src="https://unpkg.com/prettier@2.8.8/standalone.js"></script>
+    <script src="https://unpkg.com/prettier@2.8.8/parser-html.js"></script>
+    <script src="https://unpkg.com/prettier@2.8.8/parser-babel.js"></script>
+    <script src="https://unpkg.com/prettier@2.8.8/parser-postcss.js"></script>
+
     <style>
-        :root { --primary: #06b6d4; --bg: #0f172a; --surface: #1e293b; --text: #f8fafc; }
-        body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
-        .card { background: var(--surface); padding: 2rem; border-radius: 16px; border: 1px solid #334155; width: 90%; max-width: 700px; text-align: center; box-shadow: 0 0 40px rgba(6, 182, 212, 0.1); }
-        .drop-zone { border: 2px dashed #475569; padding: 40px; border-radius: 12px; cursor: pointer; margin: 20px 0; transition: 0.3s; position: relative; }
-        .drop-zone:hover { border-color: var(--primary); background: rgba(6, 182, 212, 0.05); }
-        button { background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%); color: white; border: none; padding: 18px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; font-size: 1.1rem; text-transform: uppercase; letter-spacing: 1px; margin-top: 10px; }
-        button:disabled { background: #475569; opacity: 0.5; cursor: not-allowed; }
-        #log { text-align: left; margin-top: 20px; font-size: 0.85rem; height: 250px; overflow-y: auto; background: #020617; padding: 15px; border-radius: 8px; border: 1px solid #334155; font-family: 'Courier New', monospace; white-space: pre-wrap; }
-        .tag-file { color: #22d3ee; font-weight: bold; }
-        .tag-warn { color: #facc15; }
-        .tag-info { color: #94a3b8; }
+        :root { --primary: #8b5cf6; --secondary: #10b981; --bg: #0f172a; --surface: #1e293b; --text: #f8fafc; --border: #334155; }
+        * { box-sizing: border-box; font-family: 'Segoe UI', monospace; }
+        
+        body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+        
+        /* Layout */
+        .container { width: 100%; max-width: 800px; }
+        .header { text-align: center; margin-bottom: 20px; }
+        .header h1 { margin: 0; background: linear-gradient(to right, var(--primary), #d946ef); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-size: 2.5rem; letter-spacing: -1px; }
+        .header p { color: #94a3b8; margin-top: 5px; }
+
+        /* Tabs */
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; }
+        .tab-btn { background: var(--surface); border: 1px solid var(--border); color: #94a3b8; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s; flex: 1; max-width: 200px; text-align: center; }
+        .tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); box-shadow: 0 0 20px rgba(139, 92, 246, 0.3); }
+        .tab-btn:hover:not(.active) { background: #263346; }
+
+        /* Panels */
+        .panel { display: none; background: var(--surface); padding: 30px; border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0,0,0,0.3); animation: fade 0.3s; }
+        .panel.active { display: block; }
+        @keyframes fade { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Drop Zone */
+        .drop-zone { border: 2px dashed #475569; padding: 40px; border-radius: 12px; cursor: pointer; text-align: center; transition: 0.3s; position: relative; overflow: hidden; }
+        .drop-zone:hover { border-color: var(--primary); background: rgba(139, 92, 246, 0.05); }
+        .drop-zone.loaded { border-color: var(--secondary); background: rgba(16, 185, 129, 0.05); }
+        .icon { font-size: 2rem; margin-bottom: 10px; display: block; }
+
+        /* Controls */
+        .config-row { display: flex; gap: 15px; margin: 20px 0; flex-wrap: wrap; justify-content: center; }
+        .checkbox-label { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; background: #0f172a; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border); }
+        .checkbox-label input { accent-color: var(--primary); width: 18px; height: 18px; }
+
+        /* Buttons */
+        .action-btn { background: linear-gradient(135deg, var(--primary) 0%, #7c3aed 100%); color: white; border: none; padding: 16px; border-radius: 10px; font-weight: bold; cursor: pointer; width: 100%; font-size: 1.1rem; text-transform: uppercase; letter-spacing: 1px; transition: 0.2s; box-shadow: 0 4px 0 #5b21b6; margin-top: 20px; }
+        .action-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #5b21b6; }
+        .action-btn:disabled { background: #334155; color: #64748b; cursor: not-allowed; box-shadow: none; }
+        .action-btn.green { background: linear-gradient(135deg, var(--secondary) 0%, #059669 100%); box-shadow: 0 4px 0 #047857; }
+        .action-btn.green:active { box-shadow: 0 2px 0 #047857; }
+
+        /* Log & File List */
+        .log-area { margin-top: 20px; background: #020617; border-radius: 8px; padding: 15px; height: 200px; overflow-y: auto; font-size: 0.85rem; border: 1px solid var(--border); }
+        .file-item { display: flex; justify-content: space-between; padding: 8px; border-bottom: 1px solid #1e293b; color: #a5b4fc; }
+        .file-item span:last-child { color: #94a3b8; font-size: 0.8em; }
+        .log-success { color: var(--secondary); }
+        .log-warn { color: #facc15; }
     </style>
 </head>
 <body>
-    <div class="card">
-        <h1 style="color:var(--primary)">KMZ Ultimate Splitter</h1>
-        <p>A ferramenta definitiva para organizar qualquer código HTML.</p>
-        
-        <div class="drop-zone" onclick="document.getElementById('fileInput').click()">
-            <span id="file-label">Clique ou Arraste seu HTML aqui</span>
-            <input type="file" id="fileInput" accept=".html" style="display: none" onchange="handleFile(this)">
+
+    <div class="container">
+        <div class="header">
+            <h1>KMZ DevStudio</h1>
+            <p>Toolkit All-in-One para Engenharia Web</p>
         </div>
 
-        <button id="btn-process" onclick="processFile()" disabled>ORGANIZAR PROJETO 🚀</button>
-        <div id="log">Aguardando arquivo...</div>
+        <div class="tabs">
+            <div class="tab-btn active" onclick="setTab('split')">✂️ Separar (Split)</div>
+            <div class="tab-btn" onclick="setTab('merge')">🧬 Fundir (Merge)</div>
+        </div>
+
+        <div id="panel-split" class="panel active">
+            <div class="drop-zone" id="dropSplit" onclick="document.getElementById('fileSplit').click()">
+                <span class="icon">📂</span>
+                <span id="labelSplit">Arraste seu <b>index.html</b> aqui</span>
+                <input type="file" id="fileSplit" accept=".html" style="display: none" onchange="handleFileSplit(this)">
+            </div>
+
+            <div class="config-row">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="optBeautify" checked> 
+                    ✨ Formatar Código (Prettier)
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="optCss" checked> 
+                    🎨 Extrair CSS
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="optComments" checked> 
+                    💬 Manter Comentários
+                </label>
+            </div>
+
+            <div id="previewArea" style="display:none; margin-top:15px;">
+                <h4 style="margin:0 0 10px 0; color:var(--text)">Arquivos Detectados:</h4>
+                <div id="fileList" style="background:#0f172a; padding:10px; border-radius:8px; margin-bottom:10px;"></div>
+            </div>
+
+            <button class="action-btn" id="btnSplit" onclick="runSplit()" disabled>ANALISAR & BAIXAR ZIP</button>
+            <div class="log-area" id="logSplit">Aguardando arquivo...</div>
+        </div>
+
+        <div id="panel-merge" class="panel">
+            <div class="drop-zone" id="dropMerge" onclick="document.getElementById('fileMerge').click()">
+                <span class="icon">🔗</span>
+                <span id="labelMerge">Selecione <b>TODOS</b> os arquivos (html, js, css)</span>
+                <input type="file" id="fileMerge" multiple accept=".html,.js,.css" style="display: none" onchange="handleFileMerge(this)">
+            </div>
+
+            <div class="config-row">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="optMinify"> 
+                    📦 Minificar (Remover espaços)
+                </label>
+            </div>
+
+            <button class="action-btn green" id="btnMerge" onclick="runMerge()" disabled>GERAR HTML ÚNICO</button>
+            <div class="log-area" id="logMerge">Selecione múltiplos arquivos para unir...</div>
+        </div>
     </div>
 
     <script>
-        let fileContent = null;
-        let fileName = "projeto";
-        const logDiv = document.getElementById('log');
-
-        function log(msg, className='') { 
-            logDiv.innerHTML += `<span class="${className}">${msg}</span>\n`; 
-            logDiv.scrollTop = logDiv.scrollHeight; 
+        // --- LOGIC: TABS ---
+        function setTab(tab) {
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`panel-${tab}`).classList.add('active');
+            document.querySelector(`.tab-btn[onclick="setTab('${tab}')"]`).classList.add('active');
         }
 
-        function handleFile(input) {
+        // --- LOGIC: SPLITTER ---
+        let splitContent = null;
+        let splitName = "projeto";
+
+        function handleFileSplit(input) {
             const file = input.files[0];
-            if (!file) return;
-            fileName = file.name.replace('.html', '');
+            if(!file) return;
+            splitName = file.name.replace('.html', '');
             const reader = new FileReader();
-            reader.onload = function(e) {
-                fileContent = e.target.result;
-                document.getElementById('btn-process').disabled = false;
-                log(`> Arquivo carregado: ${file.name}`);
+            reader.onload = e => {
+                splitContent = e.target.result;
+                document.getElementById('btnSplit').disabled = false;
+                document.getElementById('dropSplit').classList.add('loaded');
+                document.getElementById('labelSplit').innerHTML = `<b>${file.name}</b> carregado!`;
+                log('split', `Arquivo carregado: ${file.size} bytes.`);
             };
             reader.readAsText(file);
         }
 
-        function processFile() {
-            if (!fileContent) return;
+        async function runSplit() {
+            if(!splitContent) return;
+            const logId = 'split';
             const zip = new JSZip();
             const parser = new DOMParser();
-            const doc = parser.parseFromString(fileContent, "text/html");
+            const doc = parser.parseFromString(splitContent, "text/html");
+            const useBeautify = document.getElementById('optBeautify').checked;
+            const extractCss = document.getElementById('optCss').checked;
 
-            // 1. EXTRAIR CSS
-            let css = "/* KMZ Styles */\n\n";
-            const styles = doc.querySelectorAll('style');
-            if(styles.length > 0) {
+            log(logId, "Iniciando análise heurística KMZ v6...");
+
+            // 1. CSS
+            if(extractCss) {
+                let css = "/* KMZ Styles */\n\n";
+                const styles = doc.querySelectorAll('style');
                 styles.forEach(s => { css += s.innerHTML + "\n"; s.remove(); });
-                zip.folder("css").file("style.css", css);
-                log("> CSS extraído para css/style.css", "tag-info");
+                if(useBeautify) css = await formatCode(css, 'css');
+                if(css.trim().length > 20) {
+                    zip.folder("css").file("style.css", css);
+                    log(logId, "CSS Extraído.", "log-success");
+                }
+            } else {
+                log(logId, "CSS mantido no HTML (Opção do usuário).");
             }
 
-            // 2. EXTRAIR JS
+            // 2. JS
             let rawJs = "";
             doc.querySelectorAll('script').forEach(s => {
                 if(!s.src && !s.innerHTML.includes('jszip')) {
@@ -80,139 +184,217 @@
                 }
             });
 
-            if(!rawJs.trim()) { log("> ERRO: Nenhum JS encontrado.", "tag-warn"); return; }
-
-            // 3. ESTRATÉGIA A: SEPARAÇÃO POR COMENTÁRIOS (PRIORIDADE)
-            // Regex flexível: Procura // seguido de traços/iguais, texto, e traços/iguais
-            // Ex: // --- GLOBAL --- ou // === UI ===
+            // ANALISADOR INTELIGENTE (Mesma lógica do v5/v6)
+            let filesMap = {};
+            // Estratégia A: Comentários
             const headerRegex = /\/\/\s*[-=]+\s*(.+?)\s*[-=]+/g;
             let match;
             let indices = [];
-            
-            // Encontrar todos os marcadores
-            while ((match = headerRegex.exec(rawJs)) !== null) {
-                indices.push({ 
-                    index: match.index, 
-                    rawName: match[1] 
-                });
-            }
+            while ((match = headerRegex.exec(rawJs)) !== null) indices.push({idx: match.index, name: match[1]});
 
-            let filesMap = {};
-            let scriptOrder = [];
-
-            if (indices.length > 1) {
-                log(`> Estratégia A: ${indices.length} seções detectadas por comentários.`, "tag-info");
+            if(indices.length > 1) {
+                log(logId, "Modo: Separação por Comentários detectada.");
+                indices.push({idx: rawJs.length, name: "END"});
+                if(indices[0].idx > 0) filesMap["common.js"] = rawJs.substring(0, indices[0].idx);
                 
-                // Adiciona o fim do arquivo
-                indices.push({ index: rawJs.length, rawName: "END" });
-
-                // Processar o primeiro bloco (antes do primeiro comentário)
-                if (indices[0].index > 0) {
-                    filesMap["common.js"] = rawJs.substring(0, indices[0].index);
-                    scriptOrder.push("common.js");
+                for(let i=0; i<indices.length-1; i++) {
+                    let name = normalizeName(indices[i].name) + ".js";
+                    let code = rawJs.substring(indices[i].idx, indices[i+1].idx);
+                    filesMap[name] = code;
                 }
-
-                for (let i = 0; i < indices.length - 1; i++) {
-                    const start = indices[i];
-                    const end = indices[i+1];
-                    const content = rawJs.substring(start.index, end.index);
-                    
-                    // Normalizar nome do arquivo (remove acentos e caracteres estranhos)
-                    let cleanName = start.rawName
-                        .normalize("NFD").replace(/[\u0300-\u036f]/g, "") // Remove acentos
-                        .replace(/[^a-zA-Z0-9]/g, "_") // Troca símbolos por _
-                        .replace(/_+/g, "_") // Remove _ duplicados
-                        .toLowerCase();
-                    
-                    if(cleanName.endsWith("_")) cleanName = cleanName.slice(0, -1);
-                    if(cleanName.startsWith("_")) cleanName = cleanName.substring(1);
-                    
-                    // Casos especiais para nomes curtos
-                    if(cleanName.length < 2) cleanName = `section_${i}`;
-                    
-                    const fName = cleanName + ".js";
-                    filesMap[fName] = content;
-                    scriptOrder.push(fName);
-                    log(`  Bloco detectado: [${start.rawName}] -> js/${fName}`, "tag-file");
-                }
-
             } else {
-                // 4. ESTRATÉGIA B: HEURÍSTICA DE FUNÇÕES (FALLBACK INTELIGENTE)
-                log("> Estratégia B: Sem comentários. Analisando comportamento das funções...", "tag-warn");
-                
-                // Inicializa Buckets
-                filesMap = {
-                    "interface.js": "",
-                    "graficos.js": "",
-                    "logica.js": "",
-                    "main.js": ""
-                };
-                
-                // Regex para capturar funções simples
-                const funcRegex = /function\s+([a-zA-Z0-9_]+)\s*\([^)]*\)\s*\{/g;
-                let lastIndex = 0;
-                let funcMatch;
-                
-                // Pega código inicial (variáveis globais)
-                funcMatch = funcRegex.exec(rawJs);
-                if(funcMatch && funcMatch.index > 0) {
-                    filesMap["main.js"] += rawJs.substring(0, funcMatch.index);
-                }
-                funcRegex.lastIndex = 0; // Reset
-
-                // Varre funções
-                while ((funcMatch = funcRegex.exec(rawJs)) !== null) {
-                    // Simples estimativa de onde a função termina (busca próxima function ou fim)
-                    const startIdx = funcMatch.index;
-                    let endIdx = rawJs.indexOf("function ", startIdx + 10);
-                    if (endIdx === -1) endIdx = rawJs.length;
-
-                    const funcBody = rawJs.substring(startIdx, endIdx);
-                    const funcName = funcMatch[1];
-                    
-                    // Classificação
-                    let target = "logica.js";
-                    if (funcBody.match(/canvas|ctx\.|stroke|fill|rect|arc/i)) target = "graficos.js";
-                    else if (funcBody.match(/document\.|window\.|innerHTML|alert|input|click/i)) target = "interface.js";
-                    else if (funcName.match(/init|start|load|main|setup/i)) target = "main.js";
-
-                    filesMap[target] += funcBody + "\n";
-                    lastIndex = endIdx;
-                    
-                    // Avança o regex manualmente para não repetir
-                    funcRegex.lastIndex = endIdx; 
-                }
-                
-                scriptOrder = ["logica.js", "graficos.js", "interface.js", "main.js"];
+                log(logId, "Modo: Análise Comportamental (Sem comentários).", "log-warn");
+                // Fallback simples para demonstração: procura funções chaves
+                filesMap = heuristicSplit(rawJs);
             }
 
-            // 5. GERAR ZIP E HTML
+            // PREVIEW & SAVE
             const jsFolder = zip.folder("js");
+            const fileListEl = document.getElementById('fileList');
+            fileListEl.innerHTML = "";
             
-            // Adiciona CSS Link no HTML
-            const link = doc.createElement('link');
-            link.rel = 'stylesheet'; link.href = 'css/style.css';
-            doc.head.appendChild(link);
-
-            // Salva Scripts e Adiciona Tags
-            scriptOrder.forEach(fname => {
-                if (filesMap[fname] && filesMap[fname].trim().length > 0) {
-                    jsFolder.file(fname, filesMap[fname]);
-                    const s = doc.createElement('script');
-                    s.src = `js/${fname}`;
-                    doc.body.appendChild(s);
-                }
+            // Ordem de carregamento segura
+            const safeOrder = ["common.js", "tools.js", "logic.js", "kmap.js", "circuit.js", "simulador.js", "ui.js", "interface.js", "graficos.js", "main.js"];
+            
+            // Ordenar chaves baseadas na safeOrder
+            let sortedFiles = Object.keys(filesMap).sort((a,b) => {
+                let idxA = safeOrder.indexOf(a); let idxB = safeOrder.indexOf(b);
+                if(idxA === -1) idxA = 99; if(idxB === -1) idxB = 99;
+                return idxA - idxB;
             });
 
-            let cleanHtml = "<!DOCTYPE html>\n" + doc.documentElement.outerHTML;
-            zip.file("index.html", cleanHtml);
+            for(let fname of sortedFiles) {
+                let code = filesMap[fname];
+                if(!code || code.trim().length === 0) continue;
 
-            // Download
-            zip.generateAsync({type:"blob"}).then(content => {
-                saveAs(content, fileName + "_Ultimate_KMZ.zip");
-                log("\n> ✅ SUCESSO! ZIP Gerado.", "tag-file");
+                if(useBeautify) {
+                    log(logId, `Formatando ${fname}...`);
+                    code = await formatCode(code, 'js');
+                }
+
+                jsFolder.file(fname, code);
+                
+                // Add to HTML
+                const s = doc.createElement('script');
+                s.src = `js/${fname}`;
+                doc.body.appendChild(s);
+
+                // Add to UI List
+                fileListEl.innerHTML += `<div class="file-item"><span>js/${fname}</span><span>${(code.length/1024).toFixed(1)} KB</span></div>`;
+            }
+
+            if(extractCss) {
+                const l = doc.createElement('link');
+                l.rel = 'stylesheet'; l.href = 'css/style.css';
+                doc.head.appendChild(l);
+            }
+
+            let finalHtml = "<!DOCTYPE html>\n" + doc.documentElement.outerHTML;
+            if(useBeautify) finalHtml = await formatCode(finalHtml, 'html');
+            zip.file("index.html", finalHtml);
+
+            document.getElementById('previewArea').style.display = 'block';
+
+            zip.generateAsync({type:"blob"}).then(c => {
+                saveAs(c, splitName + "_KMZ_Studio.zip");
+                log(logId, "ZIP Gerado com Sucesso!", "log-success");
             });
         }
+
+        // --- LOGIC: MERGER ---
+        let mergeFiles = [];
+        
+        function handleFileMerge(input) {
+            mergeFiles = Array.from(input.files);
+            if(mergeFiles.length < 2) {
+                log('merge', "Selecione pelo menos 1 HTML e outros arquivos.");
+                return;
+            }
+            document.getElementById('btnMerge').disabled = false;
+            document.getElementById('dropMerge').classList.add('loaded');
+            document.getElementById('labelMerge').innerHTML = `<b>${mergeFiles.length}</b> arquivos selecionados`;
+            
+            let htmlFile = mergeFiles.find(f => f.name.endsWith('.html'));
+            if(htmlFile) log('merge', `Base detectada: ${htmlFile.name}`, "log-success");
+            else log('merge', "AVISO: Nenhum .html encontrado para servir de base.", "log-warn");
+        }
+
+        async function runMerge() {
+            const logId = 'merge';
+            log(logId, "Iniciando fusão...");
+            
+            let htmlFile = mergeFiles.find(f => f.name.endsWith('.html'));
+            if(!htmlFile) { alert("Falta um arquivo .html!"); return; }
+
+            let baseHtml = await readFile(htmlFile);
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(baseHtml, "text/html");
+
+            // Remove links externos locais
+            doc.querySelectorAll('link[rel="stylesheet"]').forEach(l => {
+                if(!l.href.startsWith('http')) l.remove();
+            });
+            doc.querySelectorAll('script').forEach(s => {
+                if(s.src && !s.src.startsWith('http')) s.remove();
+            });
+
+            // Injeta CSS
+            let cssFiles = mergeFiles.filter(f => f.name.endsWith('.css'));
+            for(let f of cssFiles) {
+                let css = await readFile(f);
+                let style = doc.createElement('style');
+                style.textContent = "\n" + css + "\n";
+                doc.head.appendChild(style);
+                log(logId, `Injetado: ${f.name}`);
+            }
+
+            // Injeta JS (Tenta manter ordem segura)
+            let jsFiles = mergeFiles.filter(f => f.name.endsWith('.js'));
+            // Ordem simples: commons -> tools -> resto -> main
+            jsFiles.sort((a,b) => {
+                const score = name => name.includes('common')?1:name.includes('tools')?2:name.includes('main')?10:5;
+                return score(a.name) - score(b.name);
+            });
+
+            for(let f of jsFiles) {
+                let js = await readFile(f);
+                let script = doc.createElement('script');
+                script.textContent = "\n" + js + "\n";
+                doc.body.appendChild(script);
+                log(logId, `Injetado: ${f.name}`);
+            }
+
+            let finalHtml = "<!DOCTYPE html>\n" + doc.documentElement.outerHTML;
+            if(document.getElementById('optMinify').checked) {
+                // Minificação fake (só remove comments e quebras extras)
+                finalHtml = finalHtml.replace(/\/\*[\s\S]*?\*\/|([^\\:]|^)\/\/.*$/gm, '$1'); 
+            } else {
+                finalHtml = await formatCode(finalHtml, 'html');
+            }
+
+            const blob = new Blob([finalHtml], {type: "text/html;charset=utf-8"});
+            saveAs(blob, "index_merged_kmz.html");
+            log(logId, "Arquivo único gerado!", "log-success");
+        }
+
+        // --- UTILS ---
+        function log(id, msg, type='') {
+            const el = document.getElementById('log'+(id.charAt(0).toUpperCase()+id.slice(1)));
+            el.innerHTML += `<div class="${type}">> ${msg}</div>`;
+            el.scrollTop = el.scrollHeight;
+        }
+
+        function normalizeName(name) {
+            return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+                .replace(/[^a-zA-Z0-9]/g, "_").replace(/_+/g, "_").toLowerCase();
+        }
+
+        function heuristicSplit(rawJs) {
+            // Fallback simples caso não tenha comentários
+            let map = { "main.js": "", "logic.js": "" };
+            const funcRegex = /function\s+([a-zA-Z0-9_]+)\s*\([^)]*\)\s*\{/g;
+            let match; let lastIdx = 0;
+            
+            // Pega cabeçalho
+            match = funcRegex.exec(rawJs);
+            if(match) map["main.js"] += rawJs.substring(0, match.index);
+            funcRegex.lastIndex = 0;
+
+            while((match = funcRegex.exec(rawJs)) !== null) {
+                let start = match.index;
+                let end = rawJs.indexOf("function ", start + 10);
+                if(end === -1) end = rawJs.length;
+                
+                let body = rawJs.substring(start, end);
+                let target = "logic.js";
+                if(body.match(/document\.|window\.|alert/)) target = "ui.js";
+                else if(body.match(/canvas|ctx\./)) target = "graficos.js";
+                
+                if(!map[target]) map[target] = "";
+                map[target] += body + "\n";
+                lastIdx = end;
+                funcRegex.lastIndex = end;
+            }
+            return map;
+        }
+
+        async function formatCode(code, type) {
+            try {
+                if(!window.prettier) return code;
+                let parser = type === 'css' ? 'css' : (type === 'html' ? 'html' : 'babel');
+                let plugins = window.prettierPlugins;
+                return prettier.format(code, { parser: parser, plugins: plugins });
+            } catch(e) {
+                console.warn("Prettier error:", e);
+                return code;
+            }
+        }
+
+        const readFile = (file) => new Promise(resolve => {
+            const reader = new FileReader();
+            reader.onload = e => resolve(e.target.result);
+            reader.readAsText(file);
+        });
     </script>
 </body>
 </html>
